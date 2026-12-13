@@ -10,11 +10,15 @@ Daikin ONE+ (Skyport) thermostats: temperature, setpoint, mode and fan
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Open the **Configuration** tab and enter the email and password of your Daikin ONE account, then save. The thermostats are reached through the Daikin cloud (Skyport has no local API), so an internet connection is required. The refresh interval defaults to 5 minutes (1 minute minimum). Use **Test the connection** to check the account.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+Open the **Discovery** tab: every thermostat of the account is listed, add the ones you want. Each thermostat exposes the indoor and outdoor temperature, the indoor humidity, the setpoint (10 to 32 °C, applied to the heat or cool setpoint matching the current mode and held over the schedule), the mode (0 off, 1 heat, 2 cool, 3 auto), the operating state (0 idle, 1 heating, 2 cooling, 3 fan) and the fan (0 auto, 1 on, 2 schedule, plus speed 0 low, 1 medium, 2 high).
+
+## Scenes and dashboards
+
+**Triggers**: _Thermostat mode changed_ and _Thermostat state changed_ (heating, cooling, fan, idle), with filters and variables. **Actions**: _Set the thermostat mode_, _Set the thermostat setpoint_ and _Refresh the thermostats_. **Widget**: _Thermostats_ shows the temperature, setpoint, mode and state, with a refresh button.
 
 ## Help
 

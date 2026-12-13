@@ -1,153 +1,199 @@
 // -----------------------------------------------------------------------------
-// Device registry.
+// Thermostat service: discovery, polling, commands and scene triggers of the
+// Daikin Skyport thermostats of the account.
 //
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// One service instance holds the cloud client and the last known state of
+// every thermostat (the dashboard widget reads it too).
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import { createLogger, DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
+import { SkyportClient } from '../skyport.js';
+import {
+  FEATURE,
+  MODE_KEYS,
+  OPERATING_KEYS,
+  buildDevice,
+  commandToChanges,
+  deviceExternalId,
+  featureKeyOf,
+  parseData,
+} from './thermostat.js';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
+const logger = createLogger({ name: 'thermostats' });
 
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
-
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
-
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+// Scene triggers the service fires (declared in the manifest `scene_triggers`).
+export const MODE_CHANGED_TRIGGER = 'mode_changed';
+export const OPERATING_STATE_CHANGED_TRIGGER = 'operating_state_changed';
+export const SCENE_TRIGGER_KEYS = [MODE_CHANGED_TRIGGER, OPERATING_STATE_CHANGED_TRIGGER];
 
 // Gladys' poll ticks drift by a few milliseconds: a read due within the next
 // half-minute runs now, so a 300 s interval does not slip to 360 s.
 const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
 
-/**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
- */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
-      return false;
+export function createThermostatService({ clientFactory = (cfg) => new SkyportClient(cfg) } = {}) {
+  let client = null;
+  let credentials = '';
+  // platform id -> { info, data (parsed), lastRead }
+  const thermostats = new Map();
+
+  function configure(config) {
+    const next = `${config.email}\n${config.password}`;
+    if (next !== credentials || !client) {
+      credentials = next;
+      client = clientFactory({ email: config.email, password: config.password });
     }
-    const now = Date.now();
-    const lastRead = lastReads.get(device.external_id);
+  }
+
+  function requireClient() {
+    if (!client) throw new Error('The Daikin Skyport account is not configured');
+    return client;
+  }
+
+  function platformIdOf(gladys, externalId) {
+    for (const id of thermostats.keys()) {
+      if (deviceExternalId(gladys, id) === externalId) return id;
+    }
+    return undefined;
+  }
+
+  /** List the thermostats of the account and build the discovery payload. */
+  async function discover(gladys) {
+    const list = await requireClient().listDevices();
+    for (const info of list) {
+      const known = thermostats.get(info.id);
+      thermostats.set(info.id, { info, data: known?.data ?? {}, lastRead: known?.lastRead });
+    }
+    return list.map((info) => buildDevice(gladys, info));
+  }
+
+  async function publishChanges(gladys, id, previous, next) {
+    const ids = gladys.externalIds('thermostat', id);
+    const states = Object.entries(next).map(([key, value]) => ({
+      device_feature_external_id: ids.feature(key),
+      state: value,
+    }));
+    if (states.length > 0) await gladys.publishStates(states);
+
+    // Triggers fire on a CHANGE only, never on the first read.
+    const device = deviceExternalId(gladys, id);
+    const base = { device, temperature: next[FEATURE.TEMPERATURE] ?? null };
+    if (
+      previous[FEATURE.MODE] !== undefined &&
+      next[FEATURE.MODE] !== undefined &&
+      previous[FEATURE.MODE] !== next[FEATURE.MODE]
+    ) {
+      await gladys.publishSceneEvent(MODE_CHANGED_TRIGGER, {
+        ...base,
+        mode: MODE_KEYS[next[FEATURE.MODE]],
+        previous_mode: MODE_KEYS[previous[FEATURE.MODE]],
+      });
+    }
+    if (
+      previous[FEATURE.OPERATING_STATE] !== undefined &&
+      next[FEATURE.OPERATING_STATE] !== undefined &&
+      previous[FEATURE.OPERATING_STATE] !== next[FEATURE.OPERATING_STATE]
+    ) {
+      await gladys.publishSceneEvent(OPERATING_STATE_CHANGED_TRIGGER, {
+        ...base,
+        state: OPERATING_KEYS[next[FEATURE.OPERATING_STATE]],
+      });
+    }
+  }
+
+  /** Read one thermostat from the cloud and publish what changed. */
+  async function refresh(gladys, id) {
+    const entry = thermostats.get(id);
+    if (!entry) throw new Error(`Unknown thermostat: ${id}`);
+    const parsed = parseData(await requireClient().getDeviceData(id));
+    const previous = entry.data;
+    entry.data = { ...previous, ...parsed };
+    entry.lastRead = Date.now();
+    await publishChanges(gladys, id, previous, parsed);
+    return entry.data;
+  }
+
+  async function refreshAll(gladys) {
+    if (thermostats.size === 0) await discover(gladys);
+    for (const id of thermostats.keys()) {
+      await refresh(gladys, id);
+    }
+    return thermostats.size;
+  }
+
+  /**
+   * `onPoll` dispatcher: reads at the interval the user chose (Gladys polls
+   * once a minute at most). Resolves true when read, false when skipped.
+   */
+  async function poll(gladys, device, config) {
+    let id = platformIdOf(gladys, device.external_id);
+    if (id === undefined) {
+      await discover(gladys);
+      id = platformIdOf(gladys, device.external_id);
+    }
+    if (id === undefined) return false;
+    const { lastRead } = thermostats.get(id);
     if (
       lastRead !== undefined &&
-      now - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
+      Date.now() - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
     ) {
       return false;
     }
-    await blueprint.onPoll(gladys, config);
-    lastReads.set(device.external_id, now);
+    await refresh(gladys, id);
     return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
   }
-  await blueprint.identify(gladys, { config });
-  return true;
-}
 
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
-    return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
-    };
+  /** Run a Gladys command (`onSetValue`) and publish the confirmed state. */
+  async function setValue(gladys, device, feature, value) {
+    const id = platformIdOf(gladys, device.external_id);
+    if (id === undefined) throw new Error(`Unknown thermostat: ${device.external_id}`);
+    const key = featureKeyOf(gladys, id, feature.external_id);
+    await applyCommand(gladys, id, key, value);
   }
+
+  async function applyCommand(gladys, id, key, value) {
+    const entry = thermostats.get(id);
+    // The setpoint written depends on the running mode: know it first.
+    if (entry.data[FEATURE.MODE] === undefined) await refresh(gladys, id);
+    const changes = commandToChanges(key, value, entry.data);
+    logger.info(`Command ${key} -> thermostat ${id}`);
+    await requireClient().setDeviceData(id, changes);
+    // Read back what the thermostat confirms (has_feedback).
+    await refresh(gladys, id);
+  }
+
+  /** Command by thermostat external_id and feature key (scenes, widgets). */
+  async function command(gladys, deviceId, key, value) {
+    const id = platformIdOf(gladys, deviceId);
+    if (id === undefined) throw new Error(`Unknown thermostat: ${deviceId}`);
+    await applyCommand(gladys, id, key, value);
+    return thermostats.get(id).data;
+  }
+
+  /** Account check for the `test_connection` action. */
+  async function testConnection() {
+    const list = await requireClient().listDevices();
+    return list.length;
+  }
+
+  /** Last known state of every thermostat, for the dashboard widget. */
+  function snapshot(gladys) {
+    return [...thermostats.entries()].map(([id, { info, data }]) => ({
+      externalId: deviceExternalId(gladys, id),
+      featureId: (key) => gladys.externalIds('thermostat', id).feature(key),
+      name: info.name || info.locationName || id,
+      data,
+    }));
+  }
+
   return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
+    configure,
+    discover,
+    refresh,
+    refreshAll,
+    poll,
+    setValue,
+    command,
+    testConnection,
+    snapshot,
   };
 }
