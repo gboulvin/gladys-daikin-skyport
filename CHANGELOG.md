@@ -13,5 +13,13 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Daikin Skyport integration, created from the Gladys JavaScript template.
+- Daikin ONE+ thermostats through the Skyport cloud: indoor/outdoor temperature, humidity, setpoint, mode, operating state and fan (mode and speed), with polling and commands.
+- Scene triggers `mode_changed` and `operating_state_changed`, scene actions `set_mode`, `set_temperature` and `refresh_thermostats`, and a `thermostats` dashboard widget.
+- Descriptions and texts in English, French, German and Spanish.
+- A `test_connection` action in the Configuration screen.
+
+### Removed
+
+- The template's demonstration devices, weather driver and their manifest entries.
 
 [Unreleased]: https://github.com/gboulvin/gladys-daikin-skyport/commits/main

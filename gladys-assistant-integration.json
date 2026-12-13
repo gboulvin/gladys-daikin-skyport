@@ -4,78 +4,98 @@
   "name": "Daikin Skyport",
   "description": {
     "en": "Daikin ONE+ (Skyport) thermostats: temperature, setpoint, mode and fan",
-    "fr": "Intégration Daikin Skyport pour Gladys Assistant.",
-    "de": "Daikin Skyport-Integration für Gladys Assistant.",
-    "es": "Integración de Daikin Skyport para Gladys Assistant."
+    "fr": "Thermostats Daikin ONE+ (Skyport) : température, consigne, mode et ventilation",
+    "de": "Daikin ONE+ (Skyport) Thermostate: Temperatur, Sollwert, Modus und Lüfter",
+    "es": "Termostatos Daikin ONE+ (Skyport): temperatura, consigna, modo y ventilador"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-daikin-skyport:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-daikin-skyport/main/cover.png",
   "categories": ["climate"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Sign in with the account of your Daikin ONE app. The thermostats are reached through the Daikin cloud (no local API exists).",
+        "fr": "Connectez-vous avec le compte de votre application Daikin ONE. Les thermostats passent par le cloud Daikin (il n'existe pas d'API locale).",
+        "de": "Melden Sie sich mit dem Konto Ihrer Daikin-ONE-App an. Die Thermostate werden über die Daikin-Cloud erreicht (es gibt keine lokale API).",
+        "es": "Inicie sesión con la cuenta de su aplicación Daikin ONE. Los termostatos se controlan a través de la nube de Daikin (no hay API local)."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.daikinone.com",
+          "label": {
+            "en": "Daikin ONE",
+            "fr": "Daikin ONE",
+            "de": "Daikin ONE",
+            "es": "Daikin ONE"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "Email",
+        "fr": "Email",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Email of your Daikin ONE account.",
+        "fr": "Email de votre compte Daikin ONE.",
+        "de": "E-Mail Ihres Daikin-ONE-Kontos.",
+        "es": "Correo de su cuenta Daikin ONE."
+      },
+      "placeholder": {
+        "en": "e.g. name@example.com",
+        "fr": "ex. nom@exemple.fr",
+        "de": "z. B. name@beispiel.de",
+        "es": "p. ej. nombre@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "description": {
+        "en": "Password of your Daikin ONE account.",
+        "fr": "Mot de passe de votre compte Daikin ONE.",
+        "de": "Passwort Ihres Daikin-ONE-Kontos.",
+        "es": "Contraseña de su cuenta Daikin ONE."
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the thermostats are read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des thermostats, en secondes (une minute minimum).",
+        "de": "Wie oft die Thermostate gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de los termostatos, en segundos (mínimo un minuto)."
       },
       "required": false,
       "default": 300,
@@ -85,95 +105,417 @@
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "mode_changed",
+      "label": {
+        "en": "Thermostat mode changed",
+        "fr": "Mode du thermostat modifié",
+        "de": "Thermostat-Modus geändert",
+        "es": "Modo del termostato cambiado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The mode of a Daikin thermostat changed (off, heat, cool, auto).",
+        "fr": "Le mode d'un thermostat Daikin a changé (arrêt, chauffage, clim, auto).",
+        "de": "Der Modus eines Daikin-Thermostats hat sich geändert.",
+        "es": "El modo de un termostato Daikin ha cambiado."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          }
         },
         {
-          "key": "target",
+          "key": "mode",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Arrêt",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            },
+            {
+              "value": "heat",
+              "label": {
+                "en": "Heat",
+                "fr": "Chauffage",
+                "de": "Heizen",
+                "es": "Calefacción"
+              }
+            },
+            {
+              "value": "cool",
+              "label": {
+                "en": "Cool",
+                "fr": "Climatisation",
+                "de": "Kühlen",
+                "es": "Refrigeración"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "en": "Auto",
+                "fr": "Auto",
+                "de": "Auto",
+                "es": "Auto"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "mode",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          }
+        },
+        {
+          "key": "previous_mode",
+          "type": "string",
+          "label": {
+            "en": "Previous mode",
+            "fr": "Mode précédent",
+            "de": "Vorheriger Modus",
+            "es": "Modo anterior"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Indoor temperature",
+            "fr": "Température intérieure",
+            "de": "Innentemperatur",
+            "es": "Temperatura interior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "operating_state_changed",
+      "label": {
+        "en": "Thermostat state changed",
+        "fr": "État du thermostat modifié",
+        "de": "Thermostat-Zustand geändert",
+        "es": "Estado del termostato cambiado"
+      },
+      "description": {
+        "en": "A Daikin thermostat started or stopped heating, cooling or the fan.",
+        "fr": "Un thermostat Daikin a démarré ou arrêté le chauffage, la clim ou la ventilation.",
+        "de": "Ein Daikin-Thermostat hat Heizen, Kühlen oder Lüfter gestartet oder beendet.",
+        "es": "Un termostato Daikin ha iniciado o detenido calefacción, frío o ventilador."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          }
+        },
+        {
+          "key": "state",
+          "type": "multi_select",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
+          "options": [
+            {
+              "value": "idle",
+              "label": {
+                "en": "Idle",
+                "fr": "Au repos",
+                "de": "Bereit",
+                "es": "En reposo"
+              }
+            },
+            {
+              "value": "heating",
+              "label": {
+                "en": "Heating",
+                "fr": "Chauffe",
+                "de": "Heizt",
+                "es": "Calentando"
+              }
+            },
+            {
+              "value": "cooling",
+              "label": {
+                "en": "Cooling",
+                "fr": "Refroidit",
+                "de": "Kühlt",
+                "es": "Enfriando"
+              }
+            },
+            {
+              "value": "fan",
+              "label": {
+                "en": "Fan",
+                "fr": "Ventilation",
+                "de": "Lüfter",
+                "es": "Ventilador"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Indoor temperature",
+            "fr": "Température intérieure",
+            "de": "Innentemperatur",
+            "es": "Temperatura interior"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_mode",
+      "label": {
+        "en": "Set the thermostat mode",
+        "fr": "Régler le mode du thermostat",
+        "de": "Thermostat-Modus einstellen",
+        "es": "Ajustar el modo del termostato"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Switch a Daikin thermostat to off, heat, cool or auto.",
+        "fr": "Passe un thermostat Daikin en arrêt, chauffage, clim ou auto.",
+        "de": "Schaltet ein Daikin-Thermostat auf Aus, Heizen, Kühlen oder Auto.",
+        "es": "Cambia un termostato Daikin a apagado, calor, frío o auto."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          },
           "required": true
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Arrêt",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            },
+            {
+              "value": "heat",
+              "label": {
+                "en": "Heat",
+                "fr": "Chauffage",
+                "de": "Heizen",
+                "es": "Calefacción"
+              }
+            },
+            {
+              "value": "cool",
+              "label": {
+                "en": "Cool",
+                "fr": "Climatisation",
+                "de": "Kühlen",
+                "es": "Refrigeración"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "en": "Auto",
+                "fr": "Auto",
+                "de": "Auto",
+                "es": "Auto"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "mode",
+          "type": "string",
+          "label": {
+            "en": "Mode applied",
+            "fr": "Mode appliqué",
+            "de": "Angewendeter Modus",
+            "es": "Modo aplicado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_temperature",
+      "label": {
+        "en": "Set the thermostat setpoint",
+        "fr": "Régler la consigne du thermostat",
+        "de": "Thermostat-Sollwert einstellen",
+        "es": "Ajustar la consigna del termostato"
+      },
+      "description": {
+        "en": "Hold a temperature setpoint (10 to 32 °C) on a Daikin thermostat.",
+        "fr": "Maintient une consigne de température (10 à 32 °C) sur un thermostat Daikin.",
+        "de": "Hält einen Temperatur-Sollwert (10 bis 32 °C) an einem Daikin-Thermostat.",
+        "es": "Mantiene una consigna de temperatura (10 a 32 °C) en un termostato Daikin."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          },
+          "required": true
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Setpoint (°C)",
+            "fr": "Consigne (°C)",
+            "de": "Sollwert (°C)",
+            "es": "Consigna (°C)"
+          },
+          "required": true,
+          "min": 10,
+          "max": 32
+        }
+      ],
+      "outputs": [
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Setpoint applied (°C)",
+            "fr": "Consigne appliquée (°C)",
+            "de": "Angewendeter Sollwert (°C)",
+            "es": "Consigna aplicada (°C)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_thermostats",
+      "label": {
+        "en": "Refresh the thermostats",
+        "fr": "Rafraîchir les thermostats",
+        "de": "Thermostate aktualisieren",
+        "es": "Actualizar los termostatos"
+      },
+      "description": {
+        "en": "Read the thermostats again from the Daikin cloud now.",
+        "fr": "Relit maintenant les thermostats depuis le cloud Daikin.",
+        "de": "Liest die Thermostate jetzt erneut aus der Daikin-Cloud.",
+        "es": "Vuelve a leer ahora los termostatos desde la nube de Daikin."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "count",
+          "type": "number",
+          "label": {
+            "en": "Thermostats refreshed",
+            "fr": "Thermostats rafraîchis",
+            "de": "Aktualisierte Thermostate",
+            "es": "Termostatos actualizados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "thermostats",
+      "label": {
+        "en": "Thermostats",
+        "fr": "Thermostats",
+        "de": "Thermostate",
+        "es": "Termostatos"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Temperature, setpoint, mode and state of your Daikin thermostats.",
+        "fr": "Température, consigne, mode et état de vos thermostats Daikin.",
+        "de": "Temperatur, Sollwert, Modus und Zustand Ihrer Daikin-Thermostate.",
+        "es": "Temperatura, consigna, modo y estado de sus termostatos Daikin."
+      },
+      "icon": "thermometer",
+      "action_timeout_seconds": 30
     }
   ]
 }
